@@ -1,0 +1,71 @@
+
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VitalStream Synthetic Vital Event",
+  "description": "Événement synthétique à usage pédagogique, sans données de patients réels.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "profile_id",
+    "timestamp_utc",
+    "heart_rate_bpm",
+    "spo2_percent",
+    "temperature_c",
+    "systolic_bp_mmhg",
+    "diastolic_bp_mmhg",
+    "respiratory_rate_rpm",
+    "scenario"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string"
+    },
+    "profile_id": {
+      "type": "string"
+    },
+    "timestamp_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "heart_rate_bpm": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 300
+    },
+    "spo2_percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "temperature_c": {
+      "type": "number",
+      "minimum": 25,
+      "maximum": 45
+    },
+    "systolic_bp_mmhg": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 350
+    },
+    "diastolic_bp_mmhg": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 250
+    },
+    "respiratory_rate_rpm": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "scenario": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "synthetic_anomaly",
+        "simulated_sensor_error"
+      ]
+    }
+  }
+}
