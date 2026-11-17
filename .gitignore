@@ -1,4 +1,5 @@
-﻿# Environnement Python
+﻿docker compose up -d --build spark
+# Environnement Python
 .venv/
 venv/
 __pycache__/

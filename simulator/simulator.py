@@ -1,4 +1,5 @@
-﻿import argparse
+﻿
+import argparse
 import json
 import random
 import time
@@ -7,7 +8,19 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from kafka import KafkaProducer
 
+from kafka_sink import KafkaSink   # si lancé avec: python simulator/simulator.py
+
+sink = KafkaSink() if args.kafka else None   # ajoutez un flag --kafka à votre argparse
+
+# dans la boucle, juste après avoir construit l'événement (valide ou invalide) :
+if sink:
+    sink.send(event)
+
+# à la fin du programme (finally) :
+if sink:
+    sink.close()
 def generate_event(rng, profile_number):
     scenario = rng.choices(
         ["normal", "synthetic_anomaly", "simulated_sensor_error"],
@@ -34,7 +47,9 @@ def generate_event(rng, profile_number):
         )
 
         if field == "heart_rate_bpm":
-            event[field] = rng.choice([rng.randint(35, 49), rng.randint(121, 160)])
+            event[field] = rng.choice(
+                [rng.randint(35, 49), rng.randint(121, 160)]
+            )
         elif field == "spo2_percent":
             event[field] = round(rng.uniform(80, 91), 1)
         else:
@@ -57,16 +72,29 @@ def generate_event(rng, profile_number):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Générateur de données vitales entièrement synthétiques."
+        description="Générateur de données vitales synthétiques."
     )
-    parser.add_argument("--count", type=int, default=10,
-                        help="Nombre d'événements à générer.")
-    parser.add_argument("--seed", type=int, default=42,
-                        help="Graine aléatoire pour reproduire les scénarios.")
-    parser.add_argument("--interval", type=float, default=0,
-                        help="Délai en secondes entre deux événements.")
-    parser.add_argument("--output", type=str, default="",
-                        help="Fichier JSONL de sortie ; stdout si omis.")
+
+    parser.add_argument("--count", type=int, default=10)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--interval", type=float, default=0)
+    parser.add_argument("--output", type=str, default="")
+    parser.add_argument(
+        "--kafka",
+        action="store_true",
+        help="Envoie les événements vers Kafka."
+    )
+    parser.add_argument(
+        "--kafka-server",
+        default="localhost:29092",
+        help="Adresse du serveur Kafka."
+    )
+    parser.add_argument(
+        "--topic",
+        default="vitals.raw",
+        help="Topic Kafka de destination."
+    )
+
     args = parser.parse_args()
 
     if args.count < 1:
@@ -76,14 +104,28 @@ def main():
 
     rng = random.Random(args.seed)
     output_path = Path(args.output) if args.output else None
-
-    if output_path:
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        destination = output_path.open("w", encoding="utf-8")
-    else:
-        destination = None
+    destination = None
+    producer = None
 
     try:
+        if output_path:
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            destination = output_path.open("w", encoding="utf-8")
+
+        if args.kafka:
+            print(f"Connexion à Kafka : {args.kafka_server}")
+
+            producer = KafkaProducer(
+                bootstrap_servers=args.kafka_server,
+                key_serializer=lambda key: key.encode("utf-8"),
+                value_serializer=lambda value: json.dumps(
+                    value, ensure_ascii=False
+                ).encode("utf-8"),
+                acks="all",
+            )
+
+            print(f"Connexion établie. Topic : {args.topic}")
+
         for index in range(args.count):
             event = generate_event(rng, (index % 10) + 1)
             line = json.dumps(event, ensure_ascii=False)
@@ -91,14 +133,35 @@ def main():
             if destination:
                 destination.write(line + "\n")
                 destination.flush()
-            else:
+
+            if producer:
+                metadata = producer.send(
+                    args.topic,
+                    key=event["profile_id"],
+                    value=event,
+                ).get(timeout=10)
+
+                print(
+                    f"[Kafka] Événement {index + 1}/{args.count} envoyé "
+                    f"sur {metadata.topic}, partition "
+                    f"{metadata.partition}, offset {metadata.offset}"
+                )
+
+            if not destination and not producer:
                 print(line)
 
             if args.interval > 0 and index < args.count - 1:
                 time.sleep(args.interval)
+
+        if producer:
+            producer.flush()
+            print("Envoi terminé.")
+
     finally:
         if destination:
             destination.close()
+        if producer:
+            producer.close()
 
 
 if __name__ == "__main__":
