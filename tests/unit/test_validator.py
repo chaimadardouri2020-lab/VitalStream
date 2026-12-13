@@ -6,14 +6,17 @@ from simulator.validator import validate_event
 def create_valid_event():
     return {
         "event_id": "event-test-001",
-        "profile_id": "SIM-001",
-        "timestamp_utc": "2026-10-28T10:00:00+00:00",
-        "heart_rate_bpm": 80,
-        "spo2_percent": 98.0,
-        "temperature_c": 36.8,
-        "systolic_bp_mmhg": 120,
-        "diastolic_bp_mmhg": 80,
-        "respiratory_rate_rpm": 16,
+        "patient_id": "P-0001",
+        "device_id": "D-0001",
+        "ts": "2026-10-28T10:00:00+00:00",
+        "heart_rate": 80,
+        "spo2": 98.0,
+        "temperature": 36.8,
+        "bp_sys": 120,
+        "bp_dia": 80,
+        "resp_rate": 16,
+        "ward": "cardiologie",
+        "battery": 90,
         "scenario": "normal",
     }
 
@@ -26,12 +29,12 @@ class TestValidator(unittest.TestCase):
 
     def test_out_of_range_value_is_rejected(self):
         event = create_valid_event()
-        event["spo2_percent"] = 150.0
+        event["spo2"] = 150.0
 
         valid, message = validate_event(event)
 
         self.assertFalse(valid)
-        self.assertIn("spo2_percent", message)
+        self.assertIn("spo2", message)
 
     def test_missing_field_is_rejected(self):
         event = create_valid_event()
@@ -41,6 +44,13 @@ class TestValidator(unittest.TestCase):
 
         self.assertFalse(valid)
         self.assertIn("Champs manquants", message)
+
+    def test_invalid_timestamp_is_rejected(self):
+        event = create_valid_event()
+        event["ts"] = "not-a-timestamp"
+        valid, message = validate_event(event)
+        self.assertFalse(valid)
+        self.assertIn("ISO-8601", message)
 
 
 if __name__ == "__main__":

@@ -1,71 +1,23 @@
-
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "VitalStream Synthetic Vital Event",
-  "description": "Événement synthétique à usage pédagogique, sans données de patients réels.",
+  "title": "VitalStream Spark Vital Event",
+  "description": "Contract of synthetic events consumed by Spark.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "event_id",
-    "profile_id",
-    "timestamp_utc",
-    "heart_rate_bpm",
-    "spo2_percent",
-    "temperature_c",
-    "systolic_bp_mmhg",
-    "diastolic_bp_mmhg",
-    "respiratory_rate_rpm",
-    "scenario"
-  ],
+  "required": ["event_id", "patient_id", "device_id", "ts", "heart_rate", "spo2", "temperature", "bp_sys", "bp_dia", "resp_rate", "ward", "battery", "scenario"],
   "properties": {
-    "event_id": {
-      "type": "string"
-    },
-    "profile_id": {
-      "type": "string"
-    },
-    "timestamp_utc": {
-      "type": "string",
-      "format": "date-time"
-    },
-    "heart_rate_bpm": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 300
-    },
-    "spo2_percent": {
-      "type": "number",
-      "minimum": 0,
-      "maximum": 100
-    },
-    "temperature_c": {
-      "type": "number",
-      "minimum": 25,
-      "maximum": 45
-    },
-    "systolic_bp_mmhg": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 350
-    },
-    "diastolic_bp_mmhg": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 250
-    },
-    "respiratory_rate_rpm": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 100
-    },
-    "scenario": {
-      "type": "string",
-      "enum": [
-        "normal",
-        "synthetic_anomaly",
-        "simulated_sensor_error"
-      ]
-    }
+    "event_id": {"type": "string", "minLength": 1},
+    "patient_id": {"type": "string", "minLength": 1},
+    "device_id": {"type": "string", "minLength": 1},
+    "ts": {"type": "string", "format": "date-time"},
+    "heart_rate": {"type": "integer", "minimum": 20, "maximum": 250},
+    "spo2": {"type": "number", "minimum": 50, "maximum": 100},
+    "temperature": {"type": "number", "minimum": 30, "maximum": 45},
+    "bp_sys": {"type": "integer", "minimum": 50, "maximum": 260},
+    "bp_dia": {"type": "integer", "minimum": 30, "maximum": 160},
+    "resp_rate": {"type": "integer", "minimum": 4, "maximum": 60},
+    "ward": {"type": "string", "minLength": 1},
+    "battery": {"type": "integer", "minimum": 0, "maximum": 100},
+    "scenario": {"type": "string", "enum": ["normal", "synthetic_anomaly", "simulated_sensor_error"]}
   }
 }
